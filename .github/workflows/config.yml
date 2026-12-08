@@ -232,11 +232,29 @@ jobs:
       - name: Build project binaries
         run: dotnet build -c Release
 
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign Binaries with Artifact Signing
+        uses: Azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files-folder: artifacts/bin/SingleStoreConnector
+          files-folder-filter: SingleStoreConnector.dll
+          files-folder-recurse: true
+
       - name: Create CI Artifacts directory
         run: mkdir net_connector
 
+      # --no-build is required: rebuilding would overwrite the signed assemblies.
       - name: Build NuGet package
-        run: dotnet pack -c Release --output net_connector -p:PackageVersion=${{ env.CONNECTOR_VERSION }}
+        run: dotnet pack -c Release --no-build --output net_connector -p:PackageVersion=${{ env.CONNECTOR_VERSION }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
